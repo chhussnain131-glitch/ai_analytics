@@ -1,0 +1,226 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: AI Customer Analytics API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: footfall
+    description: Footfall detection logs and analytics
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /footfall/logs:
+    get:
+      operationId: getFootfallLogs
+      tags: [footfall]
+      summary: Get footfall logs
+      description: Returns a list of detection logs, most recent first
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of footfall logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FootfallLog"
+    post:
+      operationId: createFootfallLog
+      tags: [footfall]
+      summary: Save a detection event
+      description: Logs a face detection event with age and gender
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FootfallLogInput"
+      responses:
+        "201":
+          description: Log saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FootfallLog"
+        "400":
+          description: Invalid input
+
+  /footfall/summary:
+    get:
+      operationId: getFootfallSummary
+      tags: [footfall]
+      summary: Get analytics summary
+      description: Returns aggregated stats - total count, gender split, average age
+      responses:
+        "200":
+          description: Summary statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FootfallSummary"
+
+  /footfall/timeline:
+    get:
+      operationId: getFootfallTimeline
+      tags: [footfall]
+      summary: Get hourly footfall timeline
+      description: Returns detection counts grouped by hour for the past 24 hours
+      responses:
+        "200":
+          description: Hourly timeline
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TimelineEntry"
+
+  /footfall/age-groups:
+    get:
+      operationId: getFootfallAgeGroups
+      tags: [footfall]
+      summary: Get age group distribution
+      description: Returns detection counts broken down by age group
+      responses:
+        "200":
+          description: Age group breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AgeGroupEntry"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    FootfallLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        gender:
+          type: string
+          enum: [male, female]
+        age:
+          type: integer
+        detectedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - gender
+        - age
+        - detectedAt
+
+    FootfallLogInput:
+      type: object
+      properties:
+        gender:
+          type: string
+          enum: [male, female]
+        age:
+          type: integer
+          minimum: 0
+          maximum: 120
+      required:
+        - gender
+        - age
+
+    FootfallSummary:
+      type: object
+      properties:
+        total:
+          type: integer
+        maleCount:
+          type: integer
+        femaleCount:
+          type: integer
+        malePercent:
+          type: number
+        femalePercent:
+          type: number
+        averageAge:
+          type: ["number", "null"]
+        todayTotal:
+          type: integer
+      required:
+        - total
+        - maleCount
+        - femaleCount
+        - malePercent
+        - femalePercent
+        - averageAge
+        - todayTotal
+
+    TimelineEntry:
+      type: object
+      properties:
+        hour:
+          type: string
+        count:
+          type: integer
+        maleCount:
+          type: integer
+        femaleCount:
+          type: integer
+      required:
+        - hour
+        - count
+        - maleCount
+        - femaleCount
+
+    AgeGroupEntry:
+      type: object
+      properties:
+        group:
+          type: string
+        count:
+          type: integer
+        maleCount:
+          type: integer
+        femaleCount:
+          type: integer
+      required:
+        - group
+        - count
+        - maleCount
+        - femaleCount
